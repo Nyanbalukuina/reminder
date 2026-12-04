@@ -25,17 +25,6 @@ Windowsで登録した予定を画面右下に通知します。
 
 表示された通知は、右上の×を押すまで残ります。表示中に届いた通知は、閉じたあとに順番に表示します。
 
-## ソースからビルド
+## 開発
 
-ソースを展開したフォルダで、Windows PowerShellから次を実行します。
-
-```powershell
-& "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:MeetingReminder.exe MeetingReminder.cs
-```
-
-作成したアプリの通知時刻と保存処理を確認できます。終了コードが0なら成功です。
-
-```powershell
-$check = Start-Process .\MeetingReminder.exe --self-test -WindowStyle Hidden -Wait -PassThru
-$check.ExitCode
-```
+環境の準備、ビルド、Visual Studioでのデバッグは[開発ガイド](docs/development.md)を参照してください。
