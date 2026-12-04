@@ -11,7 +11,6 @@ using Reminder.UI;
 public sealed class Appointment
 {
     public const int AllDays = 127;
-    public const string DayNames = "日月火水木金土";
     public string Id { get; set; }
     public string Title { get; set; }
     public DateTime At { get; set; }
@@ -54,30 +53,11 @@ public sealed class Appointment
         return At;
     }
 
-    private bool RunsOn(DayOfWeek day)
+    internal bool RunsOn(DayOfWeek day)
     {
         return (RepeatDays & (1 << (int)day)) != 0;
     }
 
-    public string ScheduleLabel()
-    {
-        if (RepeatDays == 0)
-            return At.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (RepeatDays == AllDays) return "毎日";
-        return string.Join("/", Enumerable.Range(0, 7)
-            .Where(day => RunsOn((DayOfWeek)day)).Select(day => DayNames[day].ToString()));
-    }
-
-    public string Message(DateTime now)
-    {
-        return Message(now, At);
-    }
-
-    public string Message(DateTime now, DateTime start)
-    {
-        int remaining = (int)Math.Ceiling((start - now).TotalMinutes);
-        return Title + (remaining > 0 ? " - " + remaining + "分前です" : " - 開始時刻です");
-    }
 }
 
 internal sealed class AppointmentStore
@@ -137,6 +117,28 @@ internal sealed class UserSettings
         get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Reminder"); }
     }
 
+    private string LanguagePath { get { return Path.Combine(folder, "language"); } }
+
+    public string LanguageCode
+    {
+        get
+        {
+            try { return File.Exists(LanguagePath) ? File.ReadAllText(LanguagePath).Trim() : null; }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+            catch (System.Security.SecurityException) { return null; }
+        }
+    }
+
+    public void SetLanguage(string code)
+    {
+        Directory.CreateDirectory(folder);
+        string draft = LanguagePath + ".tmp";
+        File.WriteAllText(draft, code);
+        if (File.Exists(LanguagePath)) File.Replace(draft, LanguagePath, null);
+        else File.Move(draft, LanguagePath);
+    }
+
     public bool StartsAtSignIn
     {
         get
@@ -172,18 +174,19 @@ internal static class App
         bool startInTray = args.Contains(UserSettings.StartupArgument);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        string folder = UserSettings.DefaultFolder;
+        var settings = new UserSettings(folder, Application.ExecutablePath);
+        var text = new UiText(settings.LanguageCode);
         using (var instance = new Mutex(false, @"Local\Reminder-4a15c466"))
         {
             if (!instance.WaitOne(0))
             {
                 if (!startInTray)
-                    MessageBox.Show("起動済みです。タスクトレイのアイコンから開けます。", DisplayName);
+                    MessageBox.Show(text[TextKey.AlreadyRunning], DisplayName);
                 return 0;
             }
             try
             {
-                string folder = UserSettings.DefaultFolder;
-                var settings = new UserSettings(folder, Application.ExecutablePath);
                 using (var window = new ReminderWindow(new AppointmentStore(Path.Combine(folder, "appointments.xml")), settings))
                 {
                     if (startInTray)
@@ -200,7 +203,7 @@ internal static class App
             }
             catch (Exception error)
             {
-                MessageBox.Show("起動できませんでした。\n" + error.Message, DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(text.Format(TextKey.StartupError, error.Message), DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
             finally { instance.ReleaseMutex(); }
@@ -215,11 +218,12 @@ internal static class App
             DateTime at = new DateTime(2026, 12, 4, 13, 30, 0);
             var meeting = new Appointment { Id = "1", Title = "定例会議", At = at, Notify = true, Minutes = 10 };
             var store = new AppointmentStore(Path.Combine(folder, "appointments.xml"));
+            var japanese = new UiText("ja");
             if (store.Load().Count != 0 || meeting.IsDue(at.AddMinutes(-11)) || !meeting.IsDue(at.AddMinutes(-10))
                 || !meeting.IsDue(at) || meeting.IsDue(at.AddMinutes(3))
-                || meeting.Message(at.AddMinutes(-10)) != "定例会議 - 10分前です"
-                || meeting.Message(at.AddMinutes(-7)) != "定例会議 - 7分前です"
-                || meeting.Message(at) != "定例会議 - 開始時刻です") return 10;
+                || japanese.ReminderMessage(meeting.Title, at, at.AddMinutes(-10)) != "定例会議 - 10分前"
+                || japanese.ReminderMessage(meeting.Title, at, at.AddMinutes(-7)) != "定例会議 - 7分前"
+                || japanese.ReminderMessage(meeting.Title, at, at) != "定例会議 - 開始時刻") return 10;
             store.Save(new List<Appointment> { meeting });
             var loaded = store.Load().Single();
             if (loaded.Title != meeting.Title || loaded.At != at || !loaded.IsDue(at.AddMinutes(-5))) return 11;
@@ -256,6 +260,12 @@ internal static class App
                 || ReminderClock.NextCheckAfter(at.Date.AddHours(23).AddMinutes(58)) != at.Date.AddDays(1)) return 19;
             meeting.Notified = false;
             if (meeting.DueStart(ReminderClock.NextCheckAfter(beforeMeeting.AddMinutes(-3))) != at) return 20;
+            var settings = new UserSettings(folder, Application.ExecutablePath);
+            if (new UiText(settings.LanguageCode)[TextKey.Language] != "Language") return 21;
+            settings.SetLanguage("zh-CN");
+            if (new UiText(settings.LanguageCode)[TextKey.Language] != "语言") return 22;
+            settings.SetLanguage("ko");
+            if (new UiText(settings.LanguageCode)[TextKey.Language] != "언어") return 23;
             return 0;
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }

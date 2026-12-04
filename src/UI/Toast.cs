@@ -8,7 +8,7 @@ namespace Reminder.UI
     {
         private static readonly AppPalette Palette = AppPalette.Business;
 
-        public Toast(string message, string detail, Action open)
+        public Toast(string message, string detail, string closeLabel, Action open)
         {
             AutoScaleMode   = AutoScaleMode.Dpi;
             Font            = new Font("Yu Gothic UI", 10.5f);
@@ -22,7 +22,7 @@ namespace Reminder.UI
             Paint += delegate(object sender, PaintEventArgs e) {
                 ControlPaint.DrawBorder(e.Graphics, ClientRectangle, Palette.Border, ButtonBorderStyle.Solid);
             };
-            var dismiss = new Button { Text = "×", AccessibleName = "閉じる", Location = new Point(333, 9), Size = new Size(36, 29), FlatStyle = FlatStyle.Flat, ForeColor = ForeColor, BackColor = Color.Transparent };
+            var dismiss = new Button { Text = "×", AccessibleName = closeLabel, Location = new Point(333, 9), Size = new Size(36, 29), FlatStyle = FlatStyle.Flat, ForeColor = ForeColor, BackColor = Color.Transparent };
             dismiss.FlatAppearance.BorderSize = 0;
             dismiss.Click += delegate { Close(); };
             Controls.Add(dismiss);

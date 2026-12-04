@@ -13,6 +13,8 @@ namespace Reminder.UI
     {
         private readonly AppointmentStore store;
         private readonly UserSettings settings;
+        private readonly List<Action> languageUpdates = new List<Action>();
+        private UiText text;
         private static readonly AppPalette Palette = AppPalette.Business;
         private readonly TableLayoutPanel editor;
         private readonly ImageList compactRows;
@@ -50,6 +52,7 @@ namespace Reminder.UI
         {
             this.store = store;
             this.settings = settings;
+            text = new UiText(settings.LanguageCode);
             items = store.Load();
             Text = App.DisplayName;
             Icon = SystemIcons.Information;
@@ -72,7 +75,7 @@ namespace Reminder.UI
             var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            var settingsButton = ButtonOf("設定…", 86, OpenSettings);
+            var settingsButton = ButtonOf(TextKey.SettingsMenu, 92, OpenSettings);
             settingsButton.Anchor = AnchorStyles.Right;
             header.Controls.Add(settingsButton, 1, 0);
             root.Controls.Add(header, 0, 0);
@@ -86,32 +89,43 @@ namespace Reminder.UI
             for (int row = 0; row < editor.RowCount; row++)
                 editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             root.Controls.Add(editor, 0, 1);
-            editor.Controls.Add(LabelOf("タイトル"), 0, 0);
+            editor.Controls.Add(LabelOf(TextKey.Title), 0, 0);
             title.Dock = DockStyle.Fill;
             title.MaxLength = 100;
             title.BorderStyle = BorderStyle.FixedSingle;
             title.Margin = new Padding(0, 6, 0, 0);
             editor.Controls.Add(title, 1, 0);
 
-            editor.Controls.Add(LabelOf("予定の種類"), 0, 1);
+            editor.Controls.Add(LabelOf(TextKey.Type), 0, 1);
             schedule.DropDownStyle = ComboBoxStyle.DropDownList;
             schedule.DrawMode = DrawMode.OwnerDrawFixed;
             schedule.DrawItem += DrawChoice;
-            schedule.Items.AddRange(new object[] { "単発", "繰り返し" });
+            Localize(delegate {
+                int selected = schedule.SelectedIndex;
+                schedule.BeginUpdate();
+                schedule.Items.Clear();
+                schedule.Items.AddRange(new object[] { text[TextKey.Once], text[TextKey.Repeating] });
+                schedule.SelectedIndex = selected;
+                schedule.EndUpdate();
+            });
             schedule.Width = 172;
             schedule.Margin = new Padding(0, 6, 0, 0);
             editor.Controls.Add(Row(schedule), 1, 1);
 
-            var weekdayLabel = LabelOf("曜日");
+            var weekdayLabel = LabelOf(TextKey.Weekdays);
             editor.Controls.Add(weekdayLabel, 0, 2);
-            everyDay.Text = "毎日";
+            Localize(delegate { everyDay.Text = text[TextKey.EveryDay]; });
             everyDay.Margin = new Padding(0, 8, 18, 0);
             everyDay.AutoSize = true;
             weekdayRow = Row(everyDay);
             for (int day = 0; day < weekdays.Length; day++)
             {
-                var box = new CheckBox { Text = Appointment.DayNames[day].ToString(), AutoSize = true, Margin = new Padding(0, 8, 9, 0) };
-                box.AccessibleName = box.Text + "曜日";
+                int dayIndex = day;
+                var box = new CheckBox { AutoSize = true, Margin = new Padding(0, 8, 9, 0) };
+                Localize(delegate {
+                    box.Text = text.ShortDay(dayIndex);
+                    box.AccessibleName = text.FullDay(dayIndex);
+                });
                 box.CheckedChanged += delegate { SyncEveryDay(); };
                 weekdays[day] = box;
                 weekdayRow.Controls.Add(box);
@@ -119,7 +133,8 @@ namespace Reminder.UI
             everyDay.CheckedChanged += delegate { if (!updatingDays) SetDays(everyDay.Checked ? Appointment.AllDays : 0); };
             editor.Controls.Add(weekdayRow, 1, 2);
 
-            var dateLabel = LabelOf("日時");
+            var dateLabel = LabelOf("");
+            Localize(delegate { dateLabel.Text = text[schedule.SelectedIndex == 1 ? TextKey.StartTime : TextKey.DateAndTime]; });
             editor.Controls.Add(dateLabel, 0, 3);
             date.Format = DateTimePickerFormat.Custom;
             date.CustomFormat = "yyyy/MM/dd";
@@ -128,7 +143,7 @@ namespace Reminder.UI
             time.DrawMode = DrawMode.OwnerDrawFixed;
             time.DrawItem += DrawChoice;
             time.MaxDropDownItems = 12;
-            time.AccessibleName = "開始時刻（5分刻み）";
+            Localize(delegate { time.AccessibleName = text[TextKey.StartTimeStep]; });
             for (int slot = 0; slot < TimeSlotCount; slot++)
                 time.Items.Add(TimeSpan.FromMinutes(slot * TimeStep).ToString(@"hh\:mm"));
             time.Width = 94;
@@ -141,13 +156,13 @@ namespace Reminder.UI
                 editor.RowStyles[2].Height = repeats ? editor.RowStyles[1].Height : 0;
                 weekdayLabel.Visible = weekdayRow.Visible = repeats;
                 date.Visible = !repeats;
-                dateLabel.Text = repeats ? "開始時刻" : "日時";
+                dateLabel.Text = text[repeats ? TextKey.StartTime : TextKey.DateAndTime];
                 editor.ResumeLayout(true);
                 root.ResumeLayout(true);
             };
 
-            editor.Controls.Add(LabelOf("通知"), 0, 4);
-            notify.Text = "通知する";
+            editor.Controls.Add(LabelOf(TextKey.Notify), 0, 4);
+            Localize(delegate { notify.Text = text[TextKey.EnableNotification]; });
             notify.AutoSize = true;
             notify.Margin = new Padding(0, 8, 14, 0);
             minutes.Minimum = 0;
@@ -155,25 +170,26 @@ namespace Reminder.UI
             minutes.Increment = TimeStep;
             minutes.Width = 88;
             minutes.Margin = new Padding(0, 6, 6, 0);
-            var before = LabelOf("分前（0は開始時刻）");
+            var before = LabelOf(TextKey.LeadTimeHint);
             before.AutoSize = true;
             before.Margin = new Padding(0, 7, 0, 0);
             notify.CheckedChanged += delegate { minutes.Enabled = before.Enabled = notify.Checked; };
             editor.Controls.Add(Row(notify, minutes, before), 1, 4);
 
-            save = ButtonOf("予定を追加", 114, Save, true);
-            var clear = ButtonOf("入力をクリア", 110, ResetEditor);
+            save = ButtonOf("", 125, Save, true);
+            Localize(delegate { save.Text = text[editingId == null ? TextKey.Add : TextKey.SaveChanges]; });
+            var clear = ButtonOf(TextKey.Clear, 110, ResetEditor);
             editor.Controls.Add(Row(save, clear), 1, 5);
 
             var listBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
             listBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             listBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            var listHeading = LabelOf("登録した予定");
+            var listHeading = LabelOf(TextKey.SavedReminders);
             listHeading.Font = new Font(Font, FontStyle.Bold);
             listBar.Controls.Add(listHeading, 0, 0);
-            edit = ButtonOf("編集", 65, EditSelected);
-            remove = ButtonOf("削除", 65, DeleteSelected);
-            var sampleButton = ButtonOf("通知を試す", 104, TryNotification);
+            edit = ButtonOf(TextKey.Edit, 65, EditSelected);
+            remove = ButtonOf(TextKey.Delete, 65, DeleteSelected);
+            var sampleButton = ButtonOf(TextKey.TryNotification, 126, TryNotification);
             var actions = Row(edit, remove, sampleButton);
             actions.AutoSize = true;
             listBar.Controls.Add(actions, 1, 0);
@@ -202,11 +218,11 @@ namespace Reminder.UI
             };
             list.DrawItem += delegate(object sender, DrawListViewItemEventArgs e) { e.DrawDefault = true; };
             list.DrawSubItem += delegate(object sender, DrawListViewSubItemEventArgs e) { e.DrawDefault = true; };
-            list.Columns.Add("通知", 61);
-            list.Columns.Add("日程", 145);
-            list.Columns.Add("時間", 80);
-            list.Columns.Add("タイトル", 260);
-            list.Columns.Add("通知時刻", 104);
+            AddColumn(TextKey.Notify, 61);
+            AddColumn(TextKey.Schedule, 181);
+            AddColumn(TextKey.Time, 80);
+            AddColumn(TextKey.Title, 260);
+            AddColumn(TextKey.NotificationTime, 104);
             list.ColumnWidthChanged += delegate(object sender, ColumnWidthChangedEventArgs change) {
                 if (change.ColumnIndex != 0) return;
                 CenterCheckboxes();
@@ -229,9 +245,14 @@ namespace Reminder.UI
             root.Controls.Add(status, 0, 4);
 
             trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add(App.DisplayName + " を開く", null, delegate { RestoreWindow(); });
-            trayMenu.Items.Add("設定…", null, delegate { RestoreWindow(); OpenSettings(); });
-            trayMenu.Items.Add("終了", null, delegate { exiting = true; Close(); });
+            var open = trayMenu.Items.Add("", null, delegate { RestoreWindow(); });
+            var options = trayMenu.Items.Add("", null, delegate { RestoreWindow(); OpenSettings(); });
+            var exit = trayMenu.Items.Add("", null, delegate { exiting = true; Close(); });
+            Localize(delegate {
+                open.Text = text.Format(TextKey.OpenApp, App.DisplayName);
+                options.Text = text[TextKey.SettingsMenu];
+                exit.Text = text[TextKey.Exit];
+            });
             tray = new NotifyIcon { Icon = Icon, Visible = true, Text = Text, ContextMenuStrip = trayMenu };
             tray.DoubleClick += delegate { RestoreWindow(); };
             timer = new System.Windows.Forms.Timer();
@@ -308,56 +329,95 @@ namespace Reminder.UI
         private void TryNotification()
         {
             DateTime now = DateTime.Now;
-            ShowToast(new Appointment { Title = "定例会議" }, now.AddMinutes(10), now);
+            ShowToast(new Appointment { Title = text[TextKey.SampleMeeting] }, now.AddMinutes(10), now);
         }
 
         private void OpenSettings()
         {
             using (var dialog = new Form {
-                Text = "設定", Font = Font, StartPosition = FormStartPosition.CenterParent,
+                Text = text[TextKey.Settings], Font = Font, StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
-                ShowInTaskbar = false, ClientSize = new Size(478, 157), AutoScaleMode = AutoScaleMode.Dpi
+                ShowInTaskbar = false, ClientSize = new Size(478, 195), AutoScaleMode = AutoScaleMode.Dpi
             })
             {
-                var pane = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 12, 20, 12), ColumnCount = 1, RowCount = 3 };
+                var pane = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 12, 20, 12), ColumnCount = 1, RowCount = 4 };
                 pane.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                pane.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
                 pane.RowStyles.Add(new RowStyle(SizeType.Absolute, 37));
                 pane.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
                 pane.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-                var startup = new CheckBox { Text = "Windowsへのサインイン時に起動する", Dock = DockStyle.Fill };
+                var languageLabel = LabelOf(text[TextKey.Language]);
+                languageLabel.AutoSize = true;
+                languageLabel.Margin = new Padding(0, 8, 14, 0);
+                var languageChoice = new ComboBox {
+                    AccessibleName = languageLabel.Text, DropDownStyle = ComboBoxStyle.DropDownList,
+                    Width = 160, Margin = new Padding(0, 5, 0, 0)
+                };
+                languageChoice.Items.AddRange(UiText.LanguageNames);
+                languageChoice.SelectedIndex = text.LanguageIndex;
+                var startup = new CheckBox { Text = text[TextKey.RunAtSignIn], Dock = DockStyle.Fill };
                 try { startup.Checked = settings.StartsAtSignIn; }
                 catch (Exception error)
                 {
                     if (!IsSettingsError(error)) throw;
                     startup.Enabled = false;
                 }
-                var tip = LabelOf(startup.Enabled
-                    ? "自動起動したときは、タスクトレイで通知を待機します。"
-                    : "このアカウントの自動起動設定を読み取れませんでした。");
-                var saveSettings = ButtonOf("保存", 90, delegate {
+                var tip = LabelOf(text[startup.Enabled ? TextKey.StartupHint : TextKey.StartupReadError]);
+                var saveSettings = ButtonOf(text[TextKey.Save], 90, delegate {
                     try
                     {
                         if (startup.Enabled && (startup.Checked || settings.StartsAtSignIn))
                             settings.SetStartAtSignIn(startup.Checked);
+                        if (languageChoice.SelectedIndex != text.LanguageIndex)
+                        {
+                            string code = UiText.CodeAt(languageChoice.SelectedIndex);
+                            settings.SetLanguage(code);
+                            ApplyLanguage(code);
+                        }
                         dialog.DialogResult = DialogResult.OK;
                     }
                     catch (Exception error)
                     {
                         if (!IsSettingsError(error)) throw;
-                        MessageBox.Show(dialog, "設定を保存できませんでした。\n" + error.Message, dialog.Text,
+                        MessageBox.Show(dialog, text.Format(TextKey.SettingsError, error.Message), dialog.Text,
                             MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }, true);
-                var cancel = ButtonOf("キャンセル", 100, delegate { dialog.DialogResult = DialogResult.Cancel; });
-                pane.Controls.Add(startup, 0, 0);
-                pane.Controls.Add(tip, 0, 1);
-                pane.Controls.Add(Row(saveSettings, cancel), 0, 2);
+                var cancel = ButtonOf(text[TextKey.Cancel], 100, delegate { dialog.DialogResult = DialogResult.Cancel; });
+                pane.Controls.Add(Row(languageLabel, languageChoice), 0, 0);
+                pane.Controls.Add(startup, 0, 1);
+                pane.Controls.Add(tip, 0, 2);
+                pane.Controls.Add(Row(saveSettings, cancel), 0, 3);
                 dialog.Controls.Add(pane);
                 dialog.AcceptButton = saveSettings;
                 dialog.CancelButton = cancel;
                 ApplyColors(dialog);
                 dialog.ShowDialog(this);
             }
+        }
+
+        private void Localize(Action update)
+        {
+            languageUpdates.Add(update);
+            update();
+        }
+
+        private void ApplyLanguage(string code)
+        {
+            text = new UiText(code);
+            SuspendLayout();
+            try
+            {
+                foreach (Action update in languageUpdates) update();
+            }
+            finally { ResumeLayout(true); }
+            RefreshList();
+        }
+
+        private void AddColumn(TextKey key, int width)
+        {
+            var column = list.Columns.Add("", width);
+            Localize(delegate { column.Text = text[key]; });
         }
 
         private static bool IsSettingsError(Exception error)
@@ -447,6 +507,13 @@ namespace Reminder.UI
             return new Label { Text = text, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty };
         }
 
+        private Label LabelOf(TextKey key)
+        {
+            var label = LabelOf("");
+            Localize(delegate { label.Text = text[key]; });
+            return label;
+        }
+
         private static FlowLayoutPanel Row(params Control[] controls)
         {
             var row = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
@@ -462,6 +529,13 @@ namespace Reminder.UI
             };
             button.FlatAppearance.BorderColor = primary ? Palette.Accent : Palette.Border;
             button.Click += delegate { action(); };
+            return button;
+        }
+
+        private Button ButtonOf(TextKey key, int width, Action action)
+        {
+            var button = ButtonOf("", width, action);
+            Localize(delegate { button.Text = text[key]; });
             return button;
         }
 
@@ -493,37 +567,37 @@ namespace Reminder.UI
             SelectTime(nextHour);
             notify.Checked = true;
             minutes.Value = 10;
-            save.Text = "予定を追加";
+            save.Text = text[TextKey.Add];
         }
 
         private void Save()
         {
             string name = title.Text.Trim();
-            if (name.Length == 0) { status.Text = "タイトルを入力してください。"; title.Focus(); return; }
+            if (name.Length == 0) { status.Text = text[TextKey.TitleRequired]; title.Focus(); return; }
             var previous = items.FirstOrDefault(item => item.Id == editingId);
             bool repeats = schedule.SelectedIndex == 1;
             int repeatDays = repeats ? CheckedDays() : 0;
             if (repeats && repeatDays == 0)
             {
-                status.Text = "毎日、または曜日を1つ以上選んでください。";
+                status.Text = text[TextKey.DaysRequired];
                 everyDay.Focus();
                 return;
             }
             var selectedTime = TimeSpan.ParseExact((string)time.SelectedItem, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
             DateTime at = (repeats ? DateTime.Today : date.Value.Date).Add(selectedTime);
-            if (!repeats && at <= DateTime.Now) { status.Text = "未来の日時を指定してください。"; time.Focus(); return; }
+            if (!repeats && at <= DateTime.Now) { status.Text = text[TextKey.FutureRequired]; time.Focus(); return; }
             bool sameStart = previous != null && previous.RepeatDays == repeatDays
                 && (repeats ? previous.At.TimeOfDay == at.TimeOfDay : previous.At == at);
             if (at.Minute % TimeStep != 0 && !sameStart)
             {
-                status.Text = "開始時刻は5分刻みで選んでください。";
+                status.Text = text[TextKey.TimeStepRequired];
                 time.Focus();
                 return;
             }
             int lead = (int)minutes.Value;
             if (lead % TimeStep != 0 && (previous == null || previous.Minutes != lead))
             {
-                status.Text = "通知までの分数は5分刻みで入力してください。";
+                status.Text = text[TextKey.LeadStepRequired];
                 minutes.Focus();
                 return;
             }
@@ -542,7 +616,7 @@ namespace Reminder.UI
             if (!revised.Notify) pendingReminders.RemoveAll(reminder => reminder.Schedule.Id == revised.Id);
             ResetEditor();
             RefreshList();
-            status.Text = "「" + name + "」を保存しました。";
+            status.Text = text.Format(TextKey.Saved, name);
             CheckReminders(DateTime.Now);
         }
 
@@ -563,7 +637,7 @@ namespace Reminder.UI
             SelectTime(item.At);
             notify.Checked = item.Notify;
             minutes.Value = item.Minutes;
-            save.Text = "変更を保存";
+            save.Text = text[TextKey.SaveChanges];
             title.Focus();
         }
 
@@ -618,26 +692,26 @@ namespace Reminder.UI
             if (editingId == item.Id) notify.Checked = item.Notify;
             if (!item.Notify) pendingReminders.RemoveAll(reminder => reminder.Schedule.Id == item.Id);
             else if (IsHandleCreated) BeginInvoke((Action)delegate { if (!exiting) CheckReminders(DateTime.Now); });
-            status.Text = "「" + item.Title + "」の通知を" + (item.Notify ? "オン" : "オフ") + "にしました。";
+            status.Text = text.Format(item.Notify ? TextKey.NotificationsOn : TextKey.NotificationsOff, item.Title);
         }
 
         private void DeleteSelected()
         {
             var item = Selected();
-            if (item == null || MessageBox.Show(this, "「" + item.Title + "」を削除しますか？", Text,
+            if (item == null || MessageBox.Show(this, text.Format(TextKey.ConfirmDelete, item.Title), Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             if (!Commit(items.Where(entry => entry.Id != item.Id).ToList())) return;
             pendingReminders.RemoveAll(reminder => reminder.Schedule.Id == item.Id);
             if (editingId == item.Id) ResetEditor();
             RefreshList();
-            status.Text = "予定を削除しました。";
+            status.Text = text[TextKey.Deleted];
         }
 
         private bool Commit(List<Appointment> next)
         {
             try { store.Save(next); }
-            catch (IOException error) { status.Text = "保存できませんでした。 " + error.Message; return false; }
-            catch (UnauthorizedAccessException error) { status.Text = "保存できませんでした。 " + error.Message; return false; }
+            catch (IOException error) { status.Text = text.Format(TextKey.SaveError, error.Message); return false; }
+            catch (UnauthorizedAccessException error) { status.Text = text.Format(TextKey.SaveError, error.Message); return false; }
             items = next;
             return true;
         }
@@ -654,9 +728,9 @@ namespace Reminder.UI
             foreach (var entry in scheduleRows)
             {
                 var item = entry.Item;
-                string notice = item.Minutes == 0 ? "開始時刻" : item.Minutes + "分前";
+                string notice = item.Minutes == 0 ? text[TextKey.StartTime] : text.Format(TextKey.MinutesBefore, item.Minutes);
                 string timeLabel = item.At.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-                var row = new ListViewItem(new[] { "", item.ScheduleLabel(), timeLabel, item.Title, notice });
+                var row = new ListViewItem(new[] { "", text.ScheduleLabel(item), timeLabel, item.Title, notice });
                 row.Tag = item;
                 row.Checked = item.Notify;
                 list.Items.Add(row);
@@ -666,7 +740,7 @@ namespace Reminder.UI
             FitColumns();
             refreshingList = false;
             edit.Enabled = remove.Enabled = list.SelectedItems.Count > 0;
-            status.Text = items.Count == 0 ? "登録した予定はここに表示されます。" : "一覧のチェックで通知を切り替えられます。";
+            status.Text = text[items.Count == 0 ? TextKey.NoReminders : TextKey.ListHint];
         }
 
         private void FitColumns()
@@ -743,10 +817,7 @@ namespace Reminder.UI
         private void ShowToast(Appointment item, DateTime start, DateTime now)
         {
             if (toast != null) return;
-            string format = start.Date == now.Date ? "HH:mm" : "MM/dd (ddd) HH:mm";
-            string detail = start.ToString(format, System.Globalization.CultureInfo.GetCultureInfo("ja-JP"));
-            string message = now >= start.AddMinutes(1) ? item.Title + " - 開始時刻を過ぎました" : item.Message(now, start);
-            var popup = new Toast(message, "開始 " + detail, RestoreWindow);
+            var popup = new Toast(text.ReminderMessage(item.Title, start, now), text.StartDetail(start, now), text[TextKey.Close], RestoreWindow);
             toast = popup;
             popup.FormClosed += delegate {
                 toast = null;

@@ -21,4 +21,4 @@ dotnet run --project .\src\Reminder.csproj
 
 1. Visual Studioで `src/Reminder.csproj` を開き、ビルド構成を **Debug** にします。
 2. `src/UI/ReminderWindow.cs` の `TryNotification` の最初の行にカーソルを置き、**F9** でブレークポイントを設定します。
-3. **F5** で起動し、アプリの「通知を試す」を押します。停止したらローカル変数を確認し、**F10** で１行ずつ進めます。**Shift+F5** でデバッグを終了できます。
+3. **F5** で起動し、アプリの **Test notification（通知を試す）** を押します。停止したらローカル変数を確認し、**F10** で１行ずつ進めます。**Shift+F5** でデバッグを終了できます。
