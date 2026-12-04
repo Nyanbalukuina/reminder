@@ -6,7 +6,7 @@ using System.Threading;
 using System.Windows.Forms;
 using System.Xml.Serialization;
 using Microsoft.Win32;
-using MeetingReminder.UI;
+using Reminder.UI;
 
 public sealed class Appointment
 {
@@ -119,7 +119,8 @@ internal static class ReminderClock
 internal sealed class UserSettings
 {
     internal const string StartupArgument = "--startup";
-    private const string StartupName = "MeetingReminder-4a15c466";
+    // Keep using the storage and startup entries created by earlier releases.
+    private const string StartupName = "Reminder-4a15c466";
     private readonly string folder;
     private readonly string runKey;
     private readonly string executable;
@@ -133,7 +134,7 @@ internal sealed class UserSettings
 
     public static string DefaultFolder
     {
-        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MeetingReminder"); }
+        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Reminder"); }
     }
 
     public bool StartsAtSignIn
@@ -162,6 +163,8 @@ internal sealed class UserSettings
 
 internal static class App
 {
+    internal const string DisplayName = "Reminder";
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -169,12 +172,12 @@ internal static class App
         bool startInTray = args.Contains(UserSettings.StartupArgument);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        using (var instance = new Mutex(false, @"Local\MeetingReminder-4a15c466"))
+        using (var instance = new Mutex(false, @"Local\Reminder-4a15c466"))
         {
             if (!instance.WaitOne(0))
             {
                 if (!startInTray)
-                    MessageBox.Show("起動済みです。タスクトレイのアイコンから開けます。", "予定リマインダー");
+                    MessageBox.Show("起動済みです。タスクトレイのアイコンから開けます。", DisplayName);
                 return 0;
             }
             try
@@ -197,7 +200,7 @@ internal static class App
             }
             catch (Exception error)
             {
-                MessageBox.Show("起動できませんでした。\n" + error.Message, "予定リマインダー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("起動できませんでした。\n" + error.Message, DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
             finally { instance.ReleaseMutex(); }
@@ -206,7 +209,7 @@ internal static class App
 
     private static int SelfTest()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "MeetingReminderTest-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), "ReminderTest-" + Guid.NewGuid().ToString("N"));
         try
         {
             DateTime at = new DateTime(2026, 12, 4, 13, 30, 0);

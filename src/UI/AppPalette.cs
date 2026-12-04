@@ -1,6 +1,6 @@
 using System.Drawing;
 
-namespace MeetingReminder.UI
+namespace Reminder.UI
 {
     internal sealed class AppPalette
     {

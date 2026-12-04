@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace MeetingReminder.UI
+namespace Reminder.UI
 {
     internal sealed class Toast : Form
     {
@@ -26,7 +26,7 @@ namespace MeetingReminder.UI
             dismiss.FlatAppearance.BorderSize = 0;
             dismiss.Click += delegate { Close(); };
             Controls.Add(dismiss);
-            var caption = new Label { Text = "予定リマインダー", Location = new Point(17, 13), Size = new Size(304, 21), ForeColor = Palette.Muted, BackColor = Color.Transparent };
+            var caption = new Label { Text = App.DisplayName, Location = new Point(17, 13), Size = new Size(304, 21), ForeColor = Palette.Muted, BackColor = Color.Transparent };
             var text = new Label { Text = message, Location = new Point(17, 41), Size = new Size(343, 58), Font = new Font(Font.FontFamily, 13, FontStyle.Bold), AutoEllipsis = true, Cursor = Cursors.Hand, BackColor = Color.Transparent };
             var at = new Label { Text = detail, Location = new Point(17, 106), Size = new Size(343, 23), ForeColor = Palette.Muted, BackColor = Color.Transparent };
             text.Click += delegate { open(); };

@@ -6,9 +6,11 @@
 artifacts/
 TestResults/
 
-# Local build from the README
-/MeetingReminder.exe
-/MeetingReminder.pdb
+# Local app binaries
+/Reminder.exe
+/Reminder.pdb
+/Reminder.exe
+/Reminder.pdb
 
 # Visual Studio user settings
 .vs/

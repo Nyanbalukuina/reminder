@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 using CheckBoxState = System.Windows.Forms.VisualStyles.CheckBoxState;
 
-namespace MeetingReminder.UI
+namespace Reminder.UI
 {
     internal sealed class ReminderWindow : Form
     {
@@ -51,7 +51,7 @@ namespace MeetingReminder.UI
             this.store = store;
             this.settings = settings;
             items = store.Load();
-            Text = "予定リマインダー";
+            Text = App.DisplayName;
             Icon = SystemIcons.Information;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(838, 650);
@@ -229,7 +229,7 @@ namespace MeetingReminder.UI
             root.Controls.Add(status, 0, 4);
 
             trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("予定リマインダーを開く", null, delegate { RestoreWindow(); });
+            trayMenu.Items.Add(App.DisplayName + " を開く", null, delegate { RestoreWindow(); });
             trayMenu.Items.Add("設定…", null, delegate { RestoreWindow(); OpenSettings(); });
             trayMenu.Items.Add("終了", null, delegate { exiting = true; Close(); });
             tray = new NotifyIcon { Icon = Icon, Visible = true, Text = Text, ContextMenuStrip = trayMenu };
