@@ -48,14 +48,14 @@ namespace Reminder.UI
         private bool exiting;
         private Toast toast;
 
-        public ReminderWindow(AppointmentStore store, UserSettings settings)
+        public ReminderWindow(AppointmentStore store, UserSettings settings, Icon icon, Icon trayIcon)
         {
             this.store = store;
             this.settings = settings;
             text = new UiText(settings.LanguageCode);
             items = store.Load();
             Text = App.DisplayName;
-            Icon = SystemIcons.Information;
+            Icon = icon;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(838, 650);
             MinimumSize = new Size(780, 580);
@@ -253,7 +253,7 @@ namespace Reminder.UI
                 options.Text = text[TextKey.SettingsMenu];
                 exit.Text = text[TextKey.Exit];
             });
-            tray = new NotifyIcon { Icon = Icon, Visible = true, Text = Text, ContextMenuStrip = trayMenu };
+            tray = new NotifyIcon { Icon = trayIcon, Visible = true, Text = Text, ContextMenuStrip = trayMenu };
             tray.DoubleClick += delegate { RestoreWindow(); };
             timer = new System.Windows.Forms.Timer();
             timer.Tick += delegate {

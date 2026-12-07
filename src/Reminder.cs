@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -187,7 +188,10 @@ internal static class App
             }
             try
             {
-                using (var window = new ReminderWindow(new AppointmentStore(Path.Combine(folder, "appointments.xml")), settings))
+                using (var iconStream = typeof(App).Assembly.GetManifestResourceStream("Reminder.ico"))
+                using (var icon = new Icon(iconStream))
+                using (var trayIcon = new Icon(icon, SystemInformation.SmallIconSize))
+                using (var window = new ReminderWindow(new AppointmentStore(Path.Combine(folder, "appointments.xml")), settings, icon, trayIcon))
                 {
                     if (startInTray)
                     {
