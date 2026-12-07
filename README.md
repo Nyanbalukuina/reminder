@@ -1,33 +1,38 @@
+<img src="src/Assets/Reminder.png" width="96" height="96" alt="Reminder app icon">
+
 # Reminder
 
-Windowsで登録した予定を画面右下に通知します。
+**English** | [日本語](README.ja.md)
 
-## 使い方
+Reminder is a Windows desktop app that displays alerts for your scheduled tasks in the bottom-right corner of the screen. Schedule a one-time task or repeat it every day or on selected weekdays.
 
-以下のボタン名は日本語表示での名称です。初期表示は英語です。
+![Reminder notification card for a team meeting starting in 10 minutes](docs/images/notification-en.png)
 
-1. `Reminder.exe` を開きます。
-2. タイトルと予定の種類を入力します。「単発」は日付と開始時刻を選びます。「繰り返し」を選ぶと曜日欄が開きます。「毎日」または日～土から1つ以上の曜日を選び、開始時刻を設定します。
-3. 「通知する」にチェックを入れ、何分前に通知するか設定します。開始時刻と通知までの分数は5分刻みです。0分は開始時刻に通知します。
-4. 「予定を追加」を押します。「通知を試す」で表示を確認できます。
+The card shows the task and its start time and stays visible until you close it with **×**. If another alert arrives, it appears after you close the current card.
 
-登録済みの予定は、一覧の左端のチェックで通知のオン・オフを切り替えられます。繰り返し予定で通知をオフにすると、その予定の全開催回の通知が止まります。オンにすると設定した曜日の通知が再開します。一覧の日程には、単発なら日付、繰り返しなら「毎日」や「日/水/金」のように表示します。時間欄は設定した開始時刻です。既存の予定欄に5分刻み以外の設定があっても、保存されている時刻と分数は引き継がれます。
+## Get started
 
-ウィンドウの右上の×を押すと、タスクトレイで待機します。アイコンをダブルクリックすると画面を開けます。完全に終了するときは、アイコンの右クリックメニューから「終了」を選びます。通知には、Windowsにサインインしてアプリが起動している必要があります。
+1. Open `Reminder.exe`.
+2. Enter a title and select **One-time** or **Repeating**. For a one-time reminder, choose a date and start time. For a repeating reminder, choose **Every day** or one or more weekdays, then set a start time.
+3. Check **Notify me** and enter how many minutes before the start you want the alert. Start times and lead times use 5-minute increments. Set the lead time to **0** to get the alert at the start time.
+4. Select **Add reminder**. Select **Test notification** to preview an alert.
 
-## 設定
+![Reminder window with the schedule editor and a list of saved reminders](docs/images/window-en.png)
 
-右上の **Settings…（設定…）** またはタスクトレイの右クリックメニューから変更できます。
+Use the checkbox on each row to turn its alerts on or off. For a repeating reminder, the checkbox applies to every occurrence. The list shows a date for one-time reminders and **Every day** or the selected weekdays for repeating reminders. Previously saved start times and lead times outside the 5-minute increments are preserved.
 
-- **Language（言語）** で英語、日本語、簡体字中国語、韓国語を選べます。**Save（保存）** を押すと表示が切り替わります。
-- **Windowsへのサインイン時に起動する**をオンにして保存すると、次にこのWindowsアカウントでサインインしたとき、画面を開かずタスクトレイで通知の待機を始めます。初期設定はオフです。実行ファイルを移動したり新版に置き換えたりした場合は、そのファイルを開き、設定をもう一度保存すると自動起動先が更新されます。
+## System tray and settings
 
-通知する時刻を過ぎてからアプリが通知を確認した場合は、開始から2分以内であれば通知し、表示には現在の残り時間を使います。繰り返し予定に複数回分の未通知がある場合は、通知時刻を過ぎた回のうち最新の1回を表示します。予定は `%LOCALAPPDATA%\Reminder\appointments.xml` に保存されます。
+- Click **×** on the main window to keep Reminder running in the system tray. Double-click the tray icon to reopen the window, or right-click it and select **Exit** to quit. Alerts require Reminder to be running while you are signed in to Windows.
+- Open **Settings…** from the main window or the tray menu. The app starts in English by default. Under **Language**, choose English, Japanese, Simplified Chinese, or Korean, then select **Save**.
+- Enable **Start when I sign in to Windows** to have Reminder start in the tray at sign-in. This option is off by default. If you move or replace the executable, open the new copy and save your settings again to update the startup path.
 
-定期的な通知チェックは、PCの時計に合わせて毎時00・05・10分…に実行します。アプリ起動時、スリープ復帰時、PCの時刻が変わったときも確認します。
+## Notification timing and storage
 
-表示された通知は、右上の×を押すまで残ります。表示中に届いた通知は、閉じたあとに順番に表示します。
+Reminder checks for alerts every five minutes on the clock, such as 10:00, 10:05, and 10:10. It also checks at startup, when Windows wakes from sleep, and when the system time changes. If a check runs after an alert was due, Reminder can still show it up to two minutes after the scheduled start and displays the time remaining at the check. For repeating reminders with multiple eligible occurrences, it shows the most recent one.
 
-## 開発
+Reminders are stored locally in `%LOCALAPPDATA%\Reminder\appointments.xml`.
 
-環境の準備、ビルド、Visual Studioでのデバッグは[開発ガイド](docs/development.md)を参照してください。
+## Build and distribution
+
+Reminder uses Windows Forms and targets .NET Framework 4.8. See the [development guide](docs/development.md) for setup, build, and debugging, and the [distribution guide](docs/distribution.md) for packaging a ZIP. Both guides are in Japanese.
