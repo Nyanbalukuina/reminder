@@ -698,13 +698,45 @@ namespace Reminder.UI
         private void DeleteSelected()
         {
             var item = Selected();
-            if (item == null || MessageBox.Show(this, text.Format(TextKey.ConfirmDelete, item.Title), Text,
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            if (item == null || !ConfirmDeletion(item.Title)) return;
             if (!Commit(items.Where(entry => entry.Id != item.Id).ToList())) return;
             pendingReminders.RemoveAll(reminder => reminder.Schedule.Id == item.Id);
             if (editingId == item.Id) ResetEditor();
             RefreshList();
             status.Text = text[TextKey.Deleted];
+        }
+
+        private bool ConfirmDeletion(string title)
+        {
+            using (var dialog = new Form {
+                Text = Text, Font = Font, StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
+                ShowInTaskbar = false, ClientSize = new Size(440, 112), AutoScaleMode = AutoScaleMode.Dpi,
+                AutoSize = true
+            })
+            {
+                var pane = new TableLayoutPanel {
+                    Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(20, 16, 20, 16),
+                    ColumnCount = 1, RowCount = 2
+                };
+                var prompt = LabelOf(text.Format(TextKey.ConfirmDelete, title));
+                prompt.AutoSize = true;
+                prompt.MaximumSize = new Size(400, 0);
+                prompt.Margin = new Padding(0, 0, 0, 8);
+                prompt.UseMnemonic = false;
+                var confirm = ButtonOf(text[TextKey.Confirm], 100, delegate { dialog.DialogResult = DialogResult.OK; });
+                var cancel = ButtonOf(text[TextKey.Cancel], 100, delegate { dialog.DialogResult = DialogResult.Cancel; });
+                var buttons = Row(confirm, cancel);
+                buttons.AutoSize = true;
+                pane.Controls.Add(prompt, 0, 0);
+                pane.Controls.Add(buttons, 0, 1);
+                dialog.Controls.Add(pane);
+                dialog.AcceptButton = cancel;
+                dialog.CancelButton = cancel;
+                dialog.ActiveControl = cancel;
+                ApplyColors(dialog);
+                return dialog.ShowDialog(this) == DialogResult.OK;
+            }
         }
 
         private bool Commit(List<Appointment> next)
